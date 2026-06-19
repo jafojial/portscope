@@ -1,0 +1,30 @@
+version: "3.9"
+
+services:
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: portscope-api
+    ports:
+      - "8000:8000"
+    # SYN scan (nmap -sS) requires NET_ADMIN + NET_RAW
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    network_mode: host   # nécessaire pour voir les connexions locales
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: portscope-ui
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    restart: unless-stopped

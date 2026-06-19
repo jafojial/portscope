@@ -1,0 +1,30 @@
+# docker-compose.override.yml
+# Automatically merged with docker-compose.yml by `docker compose`.
+#
+# Why this file exists
+# --------------------
+# The main compose file sets `network_mode: host` on the backend so that
+# psutil can inspect host-machine connections.  On macOS + Docker Desktop
+# that mode runs inside the Linux VM's network namespace and (a) discards
+# port mappings, so localhost:8000 is unreachable from the Mac, and (b)
+# prevents container-to-container DNS from working, so the nginx reverse-
+# proxy cannot reach `http://backend:8000`.
+#
+# This override restores default bridge networking, which lets:
+#   • the browser reach the API at http://localhost:8000  (port mapping 8000:8000)
+#   • nginx proxy /api/ → http://backend:8000             (Docker internal DNS)
+#
+# Trade-off: psutil will only see the container's own connections instead
+# of the host machine's; port scanning via nmap still works normally.
+
+services:
+  backend:
+    network_mode: ""      # cancel host-mode; fall back to compose default
+    networks:
+      - default           # join the shared compose bridge network
+    ports:
+      - "8000:8000"       # re-publish the port (was discarded under host mode)
+
+  frontend:
+    depends_on:
+      - backend
